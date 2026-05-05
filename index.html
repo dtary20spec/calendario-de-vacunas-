@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <!-- ETIQUETAS PARA IPHONE (MODO APP) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Vacunas">
+    
+    <title>Calendario de Vacunas - Diego Aliaga</title>
+    <style>
+        :root {
+            --ios-bg: #F2F2F7;
+            --card-bg: #FFFFFF;
+            --primary-blue: #007AFF;
+            --text-dark: #000000;
+            --text-gray: #8E8E93;
+            --border-light: #D1D5DB;
+            --accent-orange: #FF9500;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background-color: var(--ios-bg);
+            margin: 0;
+            padding: env(safe-area-inset-top) 20px 40px 20px;
+            color: var(--text-dark);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .app-container {
+            background-color: var(--card-bg);
+            width: 100%;
+            max-width: 440px;
+            border-radius: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.05);
+            padding: 25px;
+            box-sizing: border-box;
+            margin: 20px auto;
+        }
+
+        .header { text-align: center; margin-bottom: 25px; }
+        .header h1 { font-size: 1.7rem; font-weight: 800; margin: 0; letter-spacing: -0.5px; }
+        .signature { font-size: 0.85rem; color: var(--text-gray); margin-top: 5px; display: block; letter-spacing: 0.5px; }
+
+        .input-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+        label { font-size: 0.9rem; font-weight: 600; color: var(--text-dark); margin-left: 5px; }
+
+        select, input[type="date"] {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 14px;
+            font-size: 1rem;
+            background-color: #F2F2F7;
+            box-sizing: border-box;
+            outline: none;
+            font-weight: 500;
+        }
+
+        .btn-generate {
+            width: 100%;
+            padding: 18px;
+            background-color: var(--primary-blue);
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,122,255,0.3);
+        }
+
+        .results-section { margin-top: 25px; display: none; }
+        .dose-item {
+            background-color: #F9F9FB;
+            padding: 18px;
+            border-radius: 20px;
+            margin-bottom: 12px;
+            border: 1px solid #EfEfF4;
+        }
+
+        .dose-main { display: flex; justify-content: space-between; align-items: center; }
+        .dose-badge {
+            width: 30px; height: 30px; border-radius: 10px;
+            background: var(--primary-blue); color: white;
+            display: flex; justify-content: center; align-items: center; font-weight: 800; font-size: 0.8rem;
+        }
+        .dose-name { font-weight: 600; margin-left: 12px; }
+        .dose-date { font-weight: 700; color: var(--primary-blue); }
+
+        .adj-tag {
+            font-size: 0.75rem; color: var(--accent-orange); background: #FFF4E5;
+            padding: 6px 12px; border-radius: 20px; font-weight: 700; margin-top: 10px;
+            display: inline-flex; align-items: center; gap: 5px;
+        }
+
+        /* Popover Detalle */
+        .modal-overlay {
+            position: fixed; top:0; left:0; width:100%; height:100%;
+            background: rgba(0,0,0,0.2); backdrop-filter: blur(15px);
+            display: none; justify-content: center; align-items: center; z-index: 1000;
+        }
+        .modal-content {
+            background: white; padding: 30px; border-radius: 35px; width: 85%; max-width: 300px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.1); text-align: center;
+        }
+        .mini-cal { display: flex; justify-content: center; gap: 8px; margin: 20px 0; flex-wrap: wrap; }
+        .day-box { padding: 10px; border-radius: 12px; min-width: 45px; font-size: 0.75rem; background: #eee; }
+        .day-box.red { background: #FF3B30; color: white; }
+        .day-box.green { background: #34C759; color: white; font-weight: bold; }
+
+        @media print { .no-print { display: none; } }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <h1>calendario de vacunas</h1>
+        <span class="signature">by Diego Aliaga</span>
+    </div>
+    
+    <div class="form-section no-print">
+        <div class="input-group">
+            <label>Vacuna</label>
+            <select id="vaccineType">
+                <option value="tetano">Antitetánica</option>
+                <option value="rabia">Antirrábica</option>
+            </select>
+        </div>
+        <div class="input-group">
+            <label>Fecha de Inicio</label>
+            <input type="date" id="startDate">
+        </div>
+        <button class="btn-generate" onclick="calcular()">Generar Calendario</button>
+    </div>
+
+    <div id="results" class="results-section">
+        <div id="doseList"></div>
+        <button class="no-print btn-generate" style="background:#8E8E93; margin-top:20px; font-size:0.9rem;" onclick="window.print()">Imprimir PDF / Carnet</button>
+    </div>
+</div>
+
+<div id="modal" class="modal-overlay" onclick="cerrarModal()">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <h3 style="margin:0;">Detalle del Ajuste</h3>
+        <p id="modalDesc" style="font-size: 0.9rem; color: #666; margin: 15px 0;"></p>
+        <div id="miniCal" class="mini-cal"></div>
+        <button onclick="cerrarModal()" style="width:100%; padding:12px; border-radius:12px; border:none; background:#000; color:#fff; font-weight:700;">Cerrar</button>
+    </div>
+</div>
+
+<script>
+    const feriados = {
+        "2026-01-01": "Año Nuevo", "2026-04-03": "Viernes Santo", "2026-05-01": "Trabajo", "2026-05-21": "Navales", "2026-09-18": "F. Patrias", "2026-12-25": "Navidad",
+        "2027-01-01": "Año Nuevo", "2027-05-21": "Navales", "2027-09-18": "F. Patrias", "2027-12-25": "Navidad",
+        "2028-01-01": "Año Nuevo", "2028-05-01": "Trabajo", "2028-09-18": "F. Patrias", "2028-12-25": "Navidad"
+    };
+
+    function esHabil(f) {
+        const d = f.getDay();
+        const s = f.toISOString().split('T')[0];
+        if (d === 0) return { ok: false, msg: "Dom" };
+        if (d === 6) return { ok: false, msg: "Sab" };
+        if (feriados[s]) return { ok: false, msg: feriados[s] };
+        return { ok: true };
+    }
+
+    function calcularAjuste(fOrig) {
+        let fAct = new Date(fOrig);
+        let pasos = []; let dias = 0;
+        while (true) {
+            let check = esHabil(fAct);
+            pasos.push({ f: new Date(fAct), sem: fAct.toLocaleDateString('es-CL',{weekday:'short'}), n: fAct.getDate(), ok: check.ok, m: check.msg });
+            if (check.ok) break;
+            fAct.setDate(fAct.getDate() + 1); dias++;
+        }
+        return { final: fAct, pasos, dias };
+    }
+
+    let cache = [];
+    function calcular() {
+        const tipo = document.getElementById('vaccineType').value;
+        const ini = document.getElementById('startDate').value;
+        if(!ini) return alert("Elige una fecha");
+        const f0 = new Date(ini + 'T12:00:00');
+        const lista = document.getElementById('doseList');
+        cache = []; lista.innerHTML = "";
+        let esquema = (tipo === "tetano") ? [{n:"1ª Dosis", m:0}, {n:"2ª Dosis", m:1}, {n:"3ª Dosis", m:7}] : [0,3,7,14,28].map((d,i)=>({n:`${i+1}ª Dosis`, d:d}));
+        esquema.forEach((item, i) => {
+            let b = new Date(f0);
+            if (item.m !== undefined) b.setMonth(b.getMonth() + item.m);
+            if (item.d !== undefined) b.setDate(b.getDate() + item.d);
+            let res = (tipo === "tetano") ? calcularAjuste(b) : { final: b, dias: 0 };
+            cache[i] = { orig: b.toLocaleDateString('es-CL'), dias: res.dias, pasos: res.pasos };
+            const div = document.createElement('div');
+            div.className = 'dose-item';
+            div.innerHTML = `
+                <div class="dose-main">
+                    <div style="display:flex; align-items:center;">
+                        <div class="dose-badge">${i+1}</div>
+                        <span class="dose-name">${item.n}</span>
+                    </div>
+                    <span class="dose-date">${res.final.toLocaleDateString('es-CL', {day:'2-digit', month:'short', year:'numeric'})}</span>
+                </div>
+                ${res.dias > 0 ? `<div class="adj-tag" onclick="abrirDetalle(${i})">ⓘ Ajustado por feriado (+${res.dias}d)</div>` : ''}
+            `;
+            lista.appendChild(div);
+        });
+        document.getElementById('results').style.display = 'block';
+    }
+
+    function abrirDetalle(i) {
+        const d = cache[i];
+        document.getElementById('modalDesc').innerText = `Se ajustó el ${d.orig} por ser día no hábil.`;
+        document.getElementById('miniCal').innerHTML = d.pasos.map(p => `<div class="day-box ${p.ok?'green':'red'}">${p.sem}<br>${p.n}<br><small style="font-size:0.5rem">${p.m||''}</small></div>`).join('');
+        document.getElementById('modal').style.display = 'flex';
+    }
+    function cerrarModal() { document.getElementById('modal').style.display = 'none'; }
+</script>
+</body>
+</html>
